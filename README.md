@@ -112,6 +112,16 @@ This table is a quick TLDR for the rest of this readme and there are more advanc
 | `skip-full` | Don't show files with 100% statement, branch, and function coverage | `Boolean` | `false` |
 | `temp-dir` | Directory to output raw coverage information to | `String` | `./.nyc_output` |
 
+To instrument JSX with nyc’s built-in instrumenter, enable the `jsx` Babel parser plugin in `.nycrc.json`:
+
+```json
+{
+  "parser-plugins": ["jsx"]
+}
+```
+
+`parser-plugins` controls which syntax nyc can parse. It does not transform JSX into JavaScript for your runtime.
+
 Configuration can also be provided by `nyc.config.js` if programmed logic is required:
 
 ```js
