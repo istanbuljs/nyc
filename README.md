@@ -286,6 +286,28 @@ For example, in the following `nyc` configuration, dropping below 80% branch, li
 
 To do this check on a per-file basis (as opposed to in aggregate), set the `per-file` option to `true`.
 
+### Checking lines changed in a patch
+
+Use `--lines-from-diff` to check new or replaced lines against your `lines`
+threshold, even when older lines in the same file are uncovered. From the nyc
+project root, generate a plain Git patch and run the tests on the same checkout:
+
+```sh
+git -c core.quotePath=false diff --relative --default-prefix --output=changes.patch HEAD
+nyc --all --check-coverage --lines 95 --lines-from-diff changes.patch npm test
+```
+
+This compares tracked files to HEAD. For a pull request you can substitute
+a merge base for HEAD. Use unquoted paths with the default Git prefixes.
+For existing coverage data, use `nyc check-coverage --lines 95 --lines-from-diff changes.patch`.
+
+nyc matches new line numbers to statement start lines in the remapped coverage
+data. Excluded files, removed lines and lines without statements do not count.
+Use `--all` to include source files the tests never load. If no added lines
+match, nyc warns and skips the lines check. With `--per-file`, each file with
+matching additions must pass. Other thresholds and the coverage report still
+apply to the full selection.
+
 ### High and low watermarks
 
 Several of the coverage reporters supported by nyc display special information for high and low watermarks:

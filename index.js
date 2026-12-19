@@ -2,6 +2,7 @@
 
 /* global __coverage__ */
 
+const addedLineCoverage = require('./lib/added-line-coverage')
 const cachingTransform = require('caching-transform')
 const findCacheDir = require('find-cache-dir')
 const fs = require('./lib/fs-promises')
@@ -480,26 +481,31 @@ class NYC {
   async checkCoverage (thresholds, perFile) {
     const map = await this.getCoverageMapFromAllCoverageFiles()
 
+    const additions = this.config.linesFromDiff && await addedLineCoverage(map, this.config.linesFromDiff, this.cwd)
+
     if (perFile) {
       map.files().forEach(file => {
         // ERROR: Coverage for lines (90.12%) does not meet threshold (120%) for index.js
-        this._checkCoverage(map.fileCoverageFor(file).toSummary(), thresholds, file)
+        this._checkCoverage(map.fileCoverageFor(file).toSummary(), thresholds, file, additions?.get(file))
       })
     } else {
       // ERROR: Coverage for lines (90.12%) does not meet global threshold (120%)
-      this._checkCoverage(map.getCoverageSummary(), thresholds)
+      this._checkCoverage(map.getCoverageSummary(), thresholds, undefined, additions?.getTotal())
     }
   }
 
-  _checkCoverage (summary, thresholds, file) {
+  _checkCoverage (summary, thresholds, file, additions) {
     Object.keys(thresholds).forEach(function (key) {
-      var coverage = summary[key].pct
+      const added = key === 'lines' && additions
+      if (added && !added.total) return
+      const coverage = added ? Math.floor(10000 * added.covered / added.total) / 100 : summary[key].pct
+      const metric = added ? 'added lines' : key
       if (coverage < thresholds[key]) {
         process.exitCode = 1
         if (file) {
-          console.error('ERROR: Coverage for ' + key + ' (' + coverage + '%) does not meet threshold (' + thresholds[key] + '%) for ' + file)
+          console.error('ERROR: Coverage for ' + metric + ' (' + coverage + '%) does not meet threshold (' + thresholds[key] + '%) for ' + file)
         } else {
-          console.error('ERROR: Coverage for ' + key + ' (' + coverage + '%) does not meet global threshold (' + thresholds[key] + '%)')
+          console.error('ERROR: Coverage for ' + metric + ' (' + coverage + '%) does not meet global threshold (' + thresholds[key] + '%)')
         }
       }
     })
