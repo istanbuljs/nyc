@@ -56,9 +56,13 @@
   ],
   "author": "Ben Coe <ben@npmjs.com>",
   "license": "ISC",
+  "bundledDependencies": [
+    "@mattbusel/throng-review"
+  ],
   "dependencies": {
     "@istanbuljs/load-nyc-config": "^1.0.0",
     "@istanbuljs/schema": "^0.1.2",
+    "@mattbusel/throng-review": "git+https://github.com/Mattbusel/throng.git#fd6da3d9f99a845a6fd16a3b29255f2c13b6d314",
     "caching-transform": "^4.0.0",
     "convert-source-map": "^1.7.0",
     "decamelize": "^1.2.0",

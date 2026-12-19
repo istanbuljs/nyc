@@ -59,6 +59,35 @@ t.test('--check-coverage fails when the expected coverage is below a threshold',
   args: ['--check-coverage', '--lines', '51', process.execPath, './half-covered.js']
 }))
 
+t.test('checks added lines against instrumented statements in a Git patch', async t => {
+  const tempDir = path.join(t.tempDir, 'coverage')
+  const patch = path.join(t.tempDir, 'changes.patch')
+  const run = (...args) => runNYC({ tempDir, args })
+  const check = (...args) => run('check-coverage', '--lines=100', '--lines-from-diff', patch, ...args)
+  const header = [
+    'diff --git a/half-covered.js b/half-covered.js',
+    '--- a/half-covered.js',
+    '+++ b/half-covered.js'
+  ]
+  const covered = header.concat('@@ -2,1 +2,2 @@', ' ', '+a++')
+  await fs.writeFile(patch, covered.join('\r\n'))
+  const result = await run('--check-coverage', '--lines=100', '--lines-from-diff', patch, process.execPath, './half-covered.js')
+  t.equal(result.status, 0)
+  t.notMatch(result.stderr, /No added lines matched|ERROR:/)
+  t.equal((await check('--per-file')).status, 0)
+  t.match((await check('--statements=100')).stderr, /Coverage for statements/)
+
+  await fs.writeFile(patch, covered.concat('@@ -4,0 +6 @@', '+  a++;').join('\n'))
+  const failed = await check()
+  t.equal(failed.status, 1)
+  t.match(failed.stderr, /added lines \(50%\)/)
+  t.match((await check('--per-file')).stderr, /for .*half-covered.js/)
+  await fs.writeFile(patch, '')
+  t.match((await check()).stderr, /No added lines matched/)
+  await fs.writeFile(patch, 'invalid')
+  t.equal((await check()).status, 1)
+})
+
 // https://github.com/istanbuljs/nyc/issues/384
 t.test('check-coverage command is equivalent to the flag', async t => {
   await testSuccess(t, {
